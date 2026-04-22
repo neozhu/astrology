@@ -14,6 +14,7 @@ interface AIReadingProps {
 export default function AIReading({ chartData, name }: AIReadingProps) {
   const { completion, complete, isLoading } = useCompletion({
     api: '/api/astrology/read',
+    streamProtocol: 'text',
   });
 
   const hasFired = useRef(false);

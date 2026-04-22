@@ -130,7 +130,7 @@ function trueAnomalyAndRadius(E: number, e: number): { v: number; r: number } {
 // ============================================================
 
 const elements: Record<string, OrbitalElements> = {
-  // "Sun" = Earth's orbit around the Sun (N=0, i=0 by definition)
+  // Sun's apparent geocentric orbit (N=0, i=0 by definition)
   Sun: {
     N: () => 0.0,
     i: () => 0.0,
@@ -210,8 +210,8 @@ const elements: Record<string, OrbitalElements> = {
 // ============================================================
 
 /**
- * Compute heliocentric ecliptic coordinates (x, y, z) of a planet.
- * For the "Sun" entry this returns Earth's heliocentric position.
+ * Compute ecliptic coordinates (x, y, z) of a planet.
+ * For the "Sun" entry this returns the Sun's apparent geocentric position.
  * For the Moon, this returns geocentric ecliptic coordinates directly.
  */
 function heliocentricXYZ(
@@ -256,9 +256,7 @@ function heliocentricXYZ(
 // ============================================================
 
 function calculateSun(d: number): number {
-  // The "Sun" elements describe Earth's orbit.
-  // Earth's heliocentric longitude = v + w.
-  // Sun's geocentric longitude = Earth's heliocentric longitude + 180°.
+  // Schlyter's "Sun" elements describe the Sun's apparent geocentric orbit.
   const el = elements.Sun;
   const M = el.M(d);
   const e = el.e(d);
@@ -267,7 +265,7 @@ function calculateSun(d: number): number {
   const { v } = trueAnomalyAndRadius(E, e);
 
   // Sun's geocentric ecliptic longitude
-  return norm360(v + w + 180.0);
+  return norm360(v + w);
 }
 
 // ============================================================
@@ -290,7 +288,7 @@ function calculateMoon(d: number): number {
   // Sun's mean longitude for perturbation terms
   const sunEl = elements.Sun;
   const Ms = sunEl.M(d);              // Sun's mean anomaly
-  const Ls = norm360(Ms + sunEl.w(d) + 180.0); // Sun's mean longitude (geocentric)
+  const Ls = norm360(Ms + sunEl.w(d)); // Sun's mean longitude (geocentric)
   const Lm = norm360(M + w + N);      // Moon's mean longitude
 
   const D = norm360(Lm - Ls);         // Mean elongation of the Moon
@@ -329,12 +327,12 @@ function calculatePlanet(planetName: string, d: number): number {
   // 1) Planet's heliocentric ecliptic XYZ
   const planet = heliocentricXYZ(el, d);
 
-  // 2) Earth's heliocentric ecliptic XYZ
-  const earth = heliocentricXYZ(elements.Sun, d);
+  // 2) Sun's apparent geocentric ecliptic XYZ
+  const sun = heliocentricXYZ(elements.Sun, d);
 
-  // 3) Geocentric = Planet_helio - Earth_helio
-  const xg = planet.x - earth.x;
-  const yg = planet.y - earth.y;
+  // 3) Geocentric = Planet_helio + Sun_geocentric
+  const xg = planet.x + sun.x;
+  const yg = planet.y + sun.y;
   // zg is used for latitude, not needed for ecliptic longitude
 
   // 4) Geocentric ecliptic longitude
